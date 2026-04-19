@@ -31,7 +31,9 @@ public class LinkServiceImpl implements LinkService {
         link.setShortCode(shortCode);
         link.setLongUrl(longUrl);
         link.setClickCount(0);
-        linkMapper.insert(link);
+        if (linkMapper.findByShortCode(shortCode) == null){
+            linkMapper.insert(link);
+        }
 
         //缓存短链映射（1小时过期）
         redisTemplate.opsForValue().set("link:" + shortCode, longUrl, 1, TimeUnit.HOURS);
@@ -46,14 +48,22 @@ public class LinkServiceImpl implements LinkService {
     public String getLongUrl(String shortCode) {
         //先从缓存取
         String longUrl = redisTemplate.opsForValue().get("link:" + shortCode);
-        if (longUrl == null) {
-            Link link = linkMapper.findByShortCode(shortCode);
-            if (link != null) {
-                longUrl = link.getLongUrl();
-                //回写缓存
-                redisTemplate.opsForValue().set("link:"+shortCode,longUrl, 1, TimeUnit.HOURS);
-            }
+        if (longUrl != null) {
+                return longUrl;
         }
+        //缓存没有，查数据库
+        Link link = linkMapper.findByShortCode(shortCode);
+
+        if (link == null) {
+            return null;//短码不存在，直接返回Nbull
+        }
+
+        longUrl = link.getLongUrl();
+
+        if (longUrl != null) {
+            redisTemplate.opsForValue().set("link:" + shortCode, longUrl, 1, TimeUnit.HOURS);
+        }
+
         return longUrl;
     }
 
@@ -74,6 +84,6 @@ public class LinkServiceImpl implements LinkService {
         }
         //降级查DB
         Link link = linkMapper.findByShortCode(shortCode);
-        return  countStr == null ? 0L : link.getClickCount().longValue();
+        return  link == null ? 0L : link.getClickCount().longValue();
     }
 }

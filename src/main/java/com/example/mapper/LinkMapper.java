@@ -11,7 +11,7 @@ public interface LinkMapper {
     int insert(Link link);
 
     @Select("SELECT * FROM link WHERE short_code = #{shortCode}")
-    Link findByShortCode(String shortCode);
+    Link  findByShortCode(String shortCode);
 
     @Update("UPDATE link SET click_count=#{clickCount} WHERE short_code=#{shortCode} ")
     int updateClickCount(@Param("shortCode") String shortCode, @Param("clickCount") Integer clickCount);
